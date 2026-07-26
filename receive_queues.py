@@ -20,7 +20,7 @@ from scapy.layers.inet import _IPOption_HDR
 
 sys.path.append(
     os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                 '../utils/'))
+                 './utils/'))
 import p4runtime_lib.bmv2
 import p4runtime_lib.helper
 
