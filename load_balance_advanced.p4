@@ -1,9 +1,3 @@
-// This file is part of the Planter extend project: QCMP.
-// This program is a free software tool, which does ensemble in-network reinforcement learning for load balancing.
-// licensed under Apache-2.0
-// Copyright (c) 2022-2023 Benjamin Rienecker Modified by Changgang Zheng
-// Copyright (c) Computing Infrastructure Group, Department of Engineering Science, University of Oxford
-
 /* -*- P4_16 -*- */
 #include <core.p4>
 #include <v1model.p4>
@@ -11,6 +5,9 @@
 const bit<5>  IPV4_OPTION_MRI = 31;
 const bit<16> TYPE_IPV4 = 0x800;
 const bit<16> TYPE_SRCROUTING = 0x1234;
+
+const bit<8> IP_PROTO_TCP = 6;
+const bit<8> IP_PROTO_UDP = 17;
 
 #define MAX_HOPS 9
 
@@ -77,10 +74,19 @@ header tcp_t {
     bit<16> urgentPtr;
 }
 
+header udp_t {
+    bit<16> srcPort;
+    bit<16> dstPort;
+    bit<16> length_;
+    bit<16> checksum;
+}
+
 struct metadata {
     bit<14>  ecmp_select;
     bit<16>  count;
     bit<16>  remaining;
+    bit<16>  l4_srcPort;
+    bit<16>  l4_dstPort;
 }
 
 struct headers {
@@ -91,6 +97,7 @@ struct headers {
     mri_t                   mri;
     switch_t[MAX_HOPS]      swtraces;
     tcp_t                   tcp;
+    udp_t                   udp;
 }
 
 error { IPHeaderTooShort }
@@ -128,7 +135,7 @@ parser MyParser(packet_in packet,
         packet.extract(hdr.ipv4);
         verify(hdr.ipv4.ihl >= 5, error.IPHeaderTooShort);
         transition select(hdr.ipv4.ihl) {
-            5             : parse_tcp;
+            5             : parse_select_l4;
             default       : parse_ipv4_option;
         }
     }
@@ -141,26 +148,39 @@ parser MyParser(packet_in packet,
         }
     }
 
-  state parse_mri {
-      packet.extract(hdr.mri);
-      meta.remaining = hdr.mri.count;
-      transition select(meta.remaining) {
-          0 : parse_tcp;
-          default: parse_swtrace;
-      }
-  }
+    state parse_mri {
+        packet.extract(hdr.mri);
+        meta.remaining = hdr.mri.count;
+        transition select(meta.remaining) {
+            0 : parse_select_l4;
+            default: parse_swtrace;
+        }
+    }
 
-  state parse_swtrace {
-      packet.extract(hdr.swtraces.next);
-      meta.remaining = meta.remaining  - 1;
-      transition select(meta.remaining) {
-          0 : parse_tcp;
-          default: parse_swtrace;
-      }
-  }
+    state parse_swtrace {
+        packet.extract(hdr.swtraces.next);
+        meta.remaining = meta.remaining - 1;
+        transition select(meta.remaining) {
+            0 : parse_select_l4;
+            default: parse_swtrace;
+        }
+    }
 
-  state parse_tcp {
+    state parse_select_l4 {
+        transition select(hdr.ipv4.protocol) {
+            IP_PROTO_TCP: parse_tcp;
+            IP_PROTO_UDP: parse_udp;
+            default: accept;
+        }
+    }
+
+    state parse_tcp {
         packet.extract(hdr.tcp);
+        transition accept;
+    }
+
+    state parse_udp {
+        packet.extract(hdr.udp);
         transition accept;
     }
 }
@@ -204,8 +224,8 @@ control MyIngress(inout headers hdr,
             { hdr.ipv4.srcAddr,
               hdr.ipv4.dstAddr,
               hdr.ipv4.protocol,
-              hdr.tcp.srcPort,
-              hdr.tcp.dstPort },
+              meta.l4_srcPort,
+              meta.l4_dstPort },
             ecmp_count);
     }
 
@@ -248,6 +268,18 @@ control MyIngress(inout headers hdr,
                 update_ttl();
             }
         } else if (hdr.ipv4.isValid() && hdr.ipv4.ttl > 0 && hdr.mri.isValid()) {
+            // Normalize L4 ports into metadata before performing ECMP hashing
+            if (hdr.tcp.isValid()) {
+                meta.l4_srcPort = hdr.tcp.srcPort;
+                meta.l4_dstPort = hdr.tcp.dstPort;
+            } else if (hdr.udp.isValid()) {
+                meta.l4_srcPort = hdr.udp.srcPort;
+                meta.l4_dstPort = hdr.udp.dstPort;
+            } else {
+                meta.l4_srcPort = 0;
+                meta.l4_dstPort = 0;
+            }
+
             ecmp_group.apply();
             ecmp_nhop.apply();
         }
@@ -273,10 +305,6 @@ control MyEgress(inout headers hdr,
     action add_swtrace(switchID_t swid) {
         hdr.mri.count = hdr.mri.count + 1;
         hdr.swtraces.push_front(1);
-        // According to the P4_16 spec, pushed elements are invalid, so we need
-        // to call setValid(). Older bmv2 versions would mark the new header(s)
-        // valid automatically (P4_14 behavior), but starting with version 1.11,
-        // bmv2 conforms with the P4_16 spec.
         hdr.swtraces[0].setValid();
         hdr.swtraces[0].swid = swid;
         hdr.swtraces[0].qdepth = (qdepth_t)standard_metadata.deq_qdepth;
@@ -318,7 +346,7 @@ control MyEgress(inout headers hdr,
 *************************************************************************/
 
 control MyComputeChecksum(inout headers hdr, inout metadata meta) {
-     apply {
+    apply {
         update_checksum(
             hdr.ipv4.isValid(),
             { hdr.ipv4.version,
@@ -350,6 +378,7 @@ control MyDeparser(packet_out packet, in headers hdr) {
         packet.emit(hdr.mri);
         packet.emit(hdr.swtraces);
         packet.emit(hdr.tcp);
+        packet.emit(hdr.udp);
     }
 }
 
