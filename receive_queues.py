@@ -94,11 +94,11 @@ def runthat(switch_q_table, switch, mri, path_dicts, counter, index1, index2, in
         p4info_file_path = os.path.join(os.getcwd(), 'build/load_balance_advanced.p4.p4info.txtpb')
         p4info_helper = p4runtime_lib.helper.P4InfoHelper(p4info_file_path)
 
-        switch.MasterArbitrationUpdate()
+        # switch.MasterArbitrationUpdate()
 
         new_paths.change_path_weights(old_paths[index1], p4info_helper, switch, nhop_dmacs, nhop_ipv4s, ports)
 
-        switch.shutdown()
+        # switch.shutdown()
 
         switch_q_table.reset_parameters(new_paths, reset_params[index1])
 
@@ -108,7 +108,7 @@ def runthat(switch_q_table, switch, mri, path_dicts, counter, index1, index2, in
             counter[index1][i] = 0
 
 
-def handle_pkt(pkt, s1_q_table, path_dicts, counter, reset_params):
+def handle_pkt(pkt, s1, s1_q_table, path_dicts, counter, reset_params):
 
     # pkt.show2()
     if pkt[IP]:
@@ -118,10 +118,10 @@ def handle_pkt(pkt, s1_q_table, path_dicts, counter, reset_params):
 
         if path_len == 3:
 
-            s1 = p4runtime_lib.bmv2.Bmv2SwitchConnection(
-                name='s1',
-                address='127.0.0.1:50051',
-                device_id=0)
+            # s1 = p4runtime_lib.bmv2.Bmv2SwitchConnection(
+            #     name='s1',
+            #     address='127.0.0.1:50051',
+            #     device_id=0)
 
             nhop_dmacs = ["00:00:00:00:01:03", "00:00:00:00:01:04"]
             nhop_ipv4s = ["10.0.2.0", "10.0.3.0"]
@@ -175,10 +175,22 @@ def main():
     counter = [[0, 0]]
     reset_params = [[]]
     iface = 's1-eth2'
+
+
+    s1 = p4runtime_lib.bmv2.Bmv2SwitchConnection(
+        name='s1',
+        address='127.0.0.1:50051',
+        device_id=0)
+    
+    s1.MasterArbitrationUpdate()
+
     print("sniffing on %s" % iface)
     sys.stdout.flush()
-    sniff(filter="ip", iface = iface,
-          prn = lambda x: handle_pkt(x, s1_q_table, path_dicts, counter, reset_params))
+    try:
+        sniff(filter="ip", iface = iface,
+          prn = lambda x: handle_pkt(x, s1, s1_q_table, path_dicts, counter, reset_params))
+    finally:
+        s1.shutdown()
 
 if __name__ == '__main__':
     main()
