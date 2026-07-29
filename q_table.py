@@ -34,7 +34,7 @@ class q_table():
         new_q = (1 - LEARNING_RATE)* current_q + LEARNING_RATE * (old_paths.reward + DISCOUNT * max_future_q)
         new_q = np.round(max(-1, min(new_q, 1)), decimals=3)
         self.q_table[indices[0], indices[1], indices[2]] = new_q
-        # print(current_q, new_q)
+        print(f"{current_q=}, {new_q=}")
 
     def update_parameters(self):
         self.parameters['pkt_counter'] += 1
@@ -76,7 +76,7 @@ class path_stats():
         if np.random.random() < epsilon:
             self.action = np.random.choice(np.arange(3))
         else:
-            # print(q_table[:, math.ceil(paths.path_queues[0] / 10), math.ceil(paths.path_queues[1] / 10)])
+            print(f"{q_table[:, math.ceil(paths.path_queues[0] / 10), math.ceil(paths.path_queues[1] / 10)]=}")
             self.action = np.argmax(table.q_table[:, math.ceil(min(10, self.path_queues[0] / 60)), math.ceil(min(10, self.path_queues[1] / 6))])
 
     def get_new_weights(self, old_paths, action_weight):
