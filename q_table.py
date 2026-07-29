@@ -76,7 +76,7 @@ class path_stats():
         if np.random.random() < epsilon:
             self.action = np.random.choice(np.arange(3))
         else:
-            print(f"{q_table[:, math.ceil(self.path_queues[0] / 10), math.ceil(self.path_queues[1] / 10)]}")
+            # print(f"{q_table[:, math.ceil(self.path_queues[0] / 10), math.ceil(self.path_queues[1] / 10)]}")
             self.action = np.argmax(table.q_table[:, math.ceil(min(10, self.path_queues[0] / 60)), math.ceil(min(10, self.path_queues[1] / 6))])
 
     def get_new_weights(self, old_paths, action_weight):
