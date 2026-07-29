@@ -111,6 +111,7 @@ def main():
 
     parser.add_argument("-o", "--output-dir", help="Output dir to store plotted results", required=True)
     parser.add_argument("-P", "--pps", help="Packets per second", type=int, required=False)
+    parser.add_argument("-T", "--title", help="Path to h3 rx stat csv data", type=str, required=False)
     parser.add_argument("path_weights_path", help="Path to path weights csv data")
     parser.add_argument("h3_rx_stat_path", help="Path to h3 rx stat csv data")
 
@@ -149,6 +150,8 @@ def main():
     plot_path_weights(path_weights_path, ax=ax_weights)
     plot_path_queues(path_weights_path, ax=ax_queues)
 
+    if args.title is not None:
+        fig.suptitle(args.title)
     fig.tight_layout()
 
     fig.savefig(output_dir / "all.png", dpi=300)
