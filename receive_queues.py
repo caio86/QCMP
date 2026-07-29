@@ -66,10 +66,10 @@ def runthat(switch_q_table, switch, mri, path_dicts, counter, index1, index2, in
     queue_length = mri.swtraces[index2].qdepth
         # print(mri.swtraces[i].swid, mri.swtraces[i].qdepth)
     if mri.swtraces[index3].swid == diff_switches[0]:
-        path_dicts[index1]['path1'] = int(queue_length/2)
+        path_dicts[index1]['path1'] = int(queue_length)
         counter[index1][0] += 1
     elif mri.swtraces[index3].swid == diff_switches[1]:
-        path_dicts[index1]['path2'] = int(queue_length/2)
+        path_dicts[index1]['path2'] = int(queue_length)
         counter[index1][1] += 1
 
     if 3 in counter[index1]:

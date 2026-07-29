@@ -28,7 +28,7 @@ class q_table():
 
     def update_q_table(self, LEARNING_RATE, DISCOUNT, old_paths, new_paths):
         # Calculate new Q-value
-        indices = [old_paths.action, math.ceil(min(10, old_paths.path_queues[0] / 10)), math.ceil(min(10, old_paths.path_queues[1] / 10))]
+        indices = [old_paths.action, math.ceil(min(10, old_paths.path_queues[0] / 60)), math.ceil(min(10, old_paths.path_queues[1] / 6))]
         max_future_q = np.argmax(self.q_table[:, indices[1], indices[2]])
         current_q = self.q_table[indices[0], indices[1], indices[2]]
         new_q = (1 - LEARNING_RATE)* current_q + LEARNING_RATE * (old_paths.reward + DISCOUNT * max_future_q)
@@ -77,7 +77,7 @@ class path_stats():
             self.action = np.random.choice(np.arange(3))
         else:
             # print(q_table[:, math.ceil(paths.path_queues[0] / 10), math.ceil(paths.path_queues[1] / 10)])
-            self.action = np.argmax(table.q_table[:, math.ceil(min(10, self.path_queues[0] / 10)), math.ceil(min(10, self.path_queues[1] / 10))])
+            self.action = np.argmax(table.q_table[:, math.ceil(min(10, self.path_queues[0] / 60)), math.ceil(min(10, self.path_queues[1] / 6))])
 
     def get_new_weights(self, old_paths, action_weight):
         if self.action == 2:
