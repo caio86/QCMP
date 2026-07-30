@@ -267,7 +267,7 @@ control MyIngress(inout headers hdr,
             if (hdr.ipv4.isValid()){
                 update_ttl();
             }
-        } else if (hdr.ipv4.isValid() && hdr.ipv4.ttl > 0 && hdr.mri.isValid()) {
+        } else if (hdr.ipv4.isValid() && hdr.ipv4.ttl > 0) {
             // Normalize L4 ports into metadata before performing ECMP hashing
             if (hdr.tcp.isValid()) {
                 meta.l4_srcPort = hdr.tcp.srcPort;
