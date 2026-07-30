@@ -16,13 +16,15 @@
       },
       "action_name": "MyIngress.set_ecmp_select",
       "action_params": {
-        "ecmp_count": 0
+        "ecmp_count": 0,
+        "ecmp_group": 0
       }
     },
     {
       "table": "MyIngress.ecmp_nhop",
       "match": {
-        "meta.ecmp_select": 0
+        "meta.ecmp_select": 0,
+        "meta.ecmp_group": 0
       },
       "action_name": "MyIngress.set_nhop",
       "action_params": {

@@ -83,6 +83,7 @@ header udp_t {
 
 struct metadata {
     bit<14>  ecmp_select;
+    bit<32>  ecmp_group;
     bit<16>  count;
     bit<16>  remaining;
     bit<16>  l4_srcPort;
@@ -217,7 +218,7 @@ control MyIngress(inout headers hdr,
         hdr.ipv4.ttl = hdr.ipv4.ttl - 1;
     }
 
-    action set_ecmp_select(bit<32> ecmp_count) {
+    action set_ecmp_select(bit<32> ecmp_count, bit<32> ecmp_group) {
         hash(meta.ecmp_select,
             HashAlgorithm.crc16,
             (bit<1>)0,
@@ -227,6 +228,7 @@ control MyIngress(inout headers hdr,
               meta.l4_srcPort,
               meta.l4_dstPort },
             ecmp_count);
+        meta.ecmp_group = ecmp_group;
     }
 
     action set_nhop(bit<48> nhop_dmac, bit<32> nhop_ipv4, bit<9> port) {
@@ -250,6 +252,7 @@ control MyIngress(inout headers hdr,
     table ecmp_nhop {
         key = {
             meta.ecmp_select: exact;
+            meta.ecmp_group: exact;
         }
         actions = {
             drop;
