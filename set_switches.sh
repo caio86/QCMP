@@ -11,7 +11,8 @@ fi
 
 python3 initiate_rules.py
 
-simple_switch_CLI --thrift-port 9090 <<< 'set_queue_depth 200'
+simple_switch_CLI --thrift-port 9090 <<< 'set_queue_depth 600 3'
+simple_switch_CLI --thrift-port 9090 <<< 'set_queue_depth 60 4'
 simple_switch_CLI --thrift-port 9090 <<< "set_queue_rate $RATE_P3 3"
 simple_switch_CLI --thrift-port 9090 <<< "set_queue_rate $RATE_P4 4"
 

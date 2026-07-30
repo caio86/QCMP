@@ -75,7 +75,10 @@ def runthat(switch_q_table, switch, mri, path_dicts, counter, index1, index2, in
     if 3 in counter[index1]:
         zero_indices = [i for i, x in enumerate(counter[index1]) if x == 0]
         for index in zero_indices:
-            path_dicts[index1]["path{0}".format(index + 1)] = 100 # max queue length
+            if index == 0:
+                path_dicts[index1]["path{0}".format(index + 1)] = 600 # max queue length
+            elif index == 1:
+                path_dicts[index1]["path{0}".format(index + 1)] = 60 # max queue length
 
     if len(path_dicts[index1]) == 2:
         global old_paths
