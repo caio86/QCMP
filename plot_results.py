@@ -119,7 +119,7 @@ def plot_throughput(df: pd.DataFrame, ax: Axes | None = None):
         fig, ax = plt.subplots(figsize=(8,8))
 
     ax.plot(df["relative_time"], df["mbps"], color="b", label="throughput")
-    ax.axhline(mean_mbps, color="r", linestyle="--", linewidth=1.5, label=f"mean throughput ({mean_mbps:.2f} mbps)")
+    ax.axhline(mean_mbps, color="c", linestyle="--", linewidth=1.5, label=f"mean throughput ({mean_mbps:.2f} mbps)")
 
     ax.plot(df["relative_time"], df["mbps_drop"], color="r", label="throughput drop")
     ax.axhline(mean_mbps_drop, color="g", linestyle="--", linewidth=1.5, label=f"mean throughput drop ({mean_mbps:.2f} mbps)")
@@ -135,6 +135,12 @@ def plot_throughput(df: pd.DataFrame, ax: Axes | None = None):
 
     return None
 
+
+def _plot_each():
+    pass
+
+def _plot_all():
+    pass
 
 def main():
     parser = argparse.ArgumentParser()
