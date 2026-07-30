@@ -102,6 +102,40 @@ def plot_path_queues(df: pd.DataFrame, ax: Axes | None = None):
     return None
 
 
+def plot_throughput(df: pd.DataFrame, ax: Axes | None = None):
+    df["time_diff"] = df["timestamp"].diff()
+    df["bytes_diff"] = df["rx_bytes"].diff()
+
+    df["mbps"] = (df["bytes_diff"] * 8) / (df["time_diff"] * 1_000_000)
+    df["mbps_drop"] = (df["mbps"].shift(1) - df["mbps"]).clip(lower=0)
+    df["mbps"] = df["mbps"].fillna(0)
+    df["relative_time"] = df["timestamp"] - df["timestamp"].iloc[0]
+
+    mean_mbps = df["mbps"].mean()
+    mean_mbps_drop = df["mbps_drop"].mean()
+
+    standalone = ax is None
+    if standalone:
+        fig, ax = plt.subplots(figsize=(8,8))
+
+    ax.plot(df["relative_time"], df["mbps"], color="b", label="throughput")
+    ax.axhline(mean_mbps, color="r", linestyle="--", linewidth=1.5, label=f"mean throughput ({mean_mbps:.2f} mbps)")
+
+    ax.plot(df["relative_time"], df["mbps_drop"], color="r", label="throughput drop")
+    ax.axhline(mean_mbps_drop, color="g", linestyle="--", linewidth=1.5, label=f"mean throughput drop ({mean_mbps:.2f} mbps)")
+    ax.fill_between(df["relative_time"], df["mbps"], color="r", alpha=0.25)
+
+    ax.legend(loc=4, bbox_to_anchor=(1, 0.1))
+    ax.grid(alpha=0.3)
+    ax.set_xlabel('Time (s)')
+    ax.set_ylabel('throughput (mbps)')
+
+    if standalone:
+        return fig
+
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser()
 
@@ -138,15 +172,22 @@ def main():
     fig3.savefig(output_dir / "path_queue.png", dpi=300)
     plt.close(fig3)
 
+    fig4 = plot_throughput(h3_rx_stat_df)
+    fig4.tight_layout()
+    fig3.savefig(output_dir / "path_queue.png", dpi=300)
+    plt.close(fig4)
+
     fig = plt.figure(figsize=(14, 5*2))
     gs = fig.add_gridspec(2, 2)
     # axes = gs.subplots(sharex=True)
 
-    ax_h3 = fig.add_subplot(gs[0:2, 0])
+    ax_h3 = fig.add_subplot(gs[0, 0])
+    ax_throughput = fig.add_subplot(gs[1, 0])
     ax_weights = fig.add_subplot(gs[0, 1])
     ax_queues = fig.add_subplot(gs[1, 1], sharex=ax_weights)
 
     plot_h3_rx(h3_rx_stat_df, ax=ax_h3, pps=args.pps)
+    plot_throughput(h3_rx_stat_df, ax=ax_throughput)
     plot_path_weights(path_weights_df, ax=ax_weights)
     plot_path_queues(path_weights_df, ax=ax_queues)
 
