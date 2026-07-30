@@ -123,7 +123,7 @@ def plot_throughput(df: pd.DataFrame, ax: Axes | None = None):
 
     ax.plot(df["relative_time"], df["mbps_drop"], color="r", label="throughput drop")
     ax.axhline(mean_mbps_drop, color="g", linestyle="--", linewidth=1.5, label=f"mean throughput drop ({mean_mbps:.2f} mbps)")
-    ax.fill_between(df["relative_time"], df["mbps"], color="r", alpha=0.25)
+    ax.fill_between(df["relative_time"], df["mbps_drop"], color="r", alpha=0.25)
 
     ax.legend(loc=4, bbox_to_anchor=(1, 0.1))
     ax.grid(alpha=0.3)
