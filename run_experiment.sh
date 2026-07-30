@@ -1,4 +1,4 @@
-TOTAL=200
+TOTAL="${TOTAL:-400}"
 get_rate() {
     local val=$1
     if [[ "$val" =~ ^[0-9]+%$ ]]; then
@@ -85,9 +85,10 @@ DATA_DIR="./data/P3_${RATE_P3}_P4_${RATE_P4}_${TIME}"
 
 mkdir $DATA_DIR
 
+mv "./logs/h1_runtime.err" "./logs/h1_runtime.log" "./logs/h2_runtime.err" "./logs/h2_runtime.log" "./logs/h3_monitor.err" "./logs/h3_monitor.log" "./logs/mininet_runtime.err" "./logs/mininet_runtime.log" "./logs/s1_runtime.log" "./logs/s1_runtime.err" -t "$DATA_DIR"
 mv "./data/h3_rx_stats.csv" "./data/path_weights.csv" "./data/output.pcap" -t "$DATA_DIR"
 
-python3 ./plot_results.py -o "$DATA_DIR" --pps $TOTAL "$DATA_DIR/path_weights.csv" "$DATA_DIR/h3_rx_stats.csv"
+python3 ./plot_results.py -o "$DATA_DIR" --pps $TOTAL "$DATA_DIR/"
 
 echo "Saving collected data to ${DATA_DIR}/"
 sleep 1

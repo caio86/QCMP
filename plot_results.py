@@ -7,9 +7,7 @@ from matplotlib import pyplot as plt
 from matplotlib.axes import Axes
 
 
-def plot_h3_rx(h3_rx_stat_path, ax: Axes | None = None, pps=400):
-    df = pd.read_csv(h3_rx_stat_path)
-
+def plot_h3_rx(df: pd.DataFrame, ax: Axes | None = None, pps=400):
     df["time_diff"] = df["timestamp"].diff()
     df["packets_diff"] = df["rx_packets"].diff()
     df["pps"] = df["packets_diff"] / df["time_diff"]
@@ -56,9 +54,7 @@ def plot_h3_rx(h3_rx_stat_path, ax: Axes | None = None, pps=400):
     return None
 
 
-def plot_path_weights(path_weights_path, ax: Axes | None = None):
-    df = pd.read_csv(path_weights_path)
-
+def plot_path_weights(df: pd.DataFrame, ax: Axes | None = None):
     df["relative_time"] = df["timestamp"] - df["timestamp"].iloc[0]
 
     standalone = ax is None
@@ -83,9 +79,7 @@ def plot_path_weights(path_weights_path, ax: Axes | None = None):
     return None
 
 
-def plot_path_queues(path_queues_path, ax: Axes | None =None):
-    df = pd.read_csv(path_queues_path)
-
+def plot_path_queues(df: pd.DataFrame, ax: Axes | None = None):
     df["relative_time"] = df["timestamp"] - df["timestamp"].iloc[0]
 
     standalone = ax is None
@@ -112,28 +106,32 @@ def main():
     parser.add_argument("-o", "--output-dir", help="Output dir to store plotted results", required=True)
     parser.add_argument("-P", "--pps", help="Packets per second", type=int, required=False)
     parser.add_argument("-T", "--title", help="Path to h3 rx stat csv data", type=str, required=False)
-    parser.add_argument("path_weights_path", help="Path to path weights csv data")
-    parser.add_argument("h3_rx_stat_path", help="Path to h3 rx stat csv data")
+    parser.add_argument("data_dir_path", help="Path to data dir")
 
     args = parser.parse_args()
 
+    data_dir = Path(args.data_dir_path)
+
     output_dir = Path(args.output_dir)
-    h3_rx_stat_path = Path(args.h3_rx_stat_path)
-    path_weights_path = Path(args.path_weights_path)
+    h3_rx_stat_path = data_dir / "h3_rx_stats.csv"
+    path_weights_path = data_dir / "path_weights.csv"
 
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    fig1 = plot_h3_rx(h3_rx_stat_path, pps=args.pps)
+    h3_rx_stat_df = pd.read_csv(h3_rx_stat_path)
+    path_weights_df = pd.read_csv(path_weights_path)
+
+    fig1 = plot_h3_rx(h3_rx_stat_df, pps=args.pps)
     fig1.tight_layout()
     fig1.savefig(output_dir / "pps.png", dpi=300)
     plt.close(fig1)
 
-    fig2 = plot_path_weights(path_weights_path)
+    fig2 = plot_path_weights(path_weights_df)
     fig2.tight_layout()
     fig2.savefig(output_dir / "path_weight.png", dpi=300)
     plt.close(fig2)
 
-    fig3 = plot_path_queues(path_weights_path)
+    fig3 = plot_path_queues(path_weights_df)
     fig3.tight_layout()
     fig3.savefig(output_dir / "path_queue.png", dpi=300)
     plt.close(fig3)
@@ -146,9 +144,9 @@ def main():
     ax_weights = fig.add_subplot(gs[0, 1])
     ax_queues = fig.add_subplot(gs[1, 1], sharex=ax_weights)
 
-    plot_h3_rx(h3_rx_stat_path, ax=ax_h3, pps=args.pps)
-    plot_path_weights(path_weights_path, ax=ax_weights)
-    plot_path_queues(path_weights_path, ax=ax_queues)
+    plot_h3_rx(h3_rx_stat_df, ax=ax_h3, pps=args.pps)
+    plot_path_weights(path_weights_df, ax=ax_weights)
+    plot_path_queues(path_weights_df, ax=ax_queues)
 
     if args.title is not None:
         fig.suptitle(args.title)
