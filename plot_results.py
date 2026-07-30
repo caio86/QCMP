@@ -118,6 +118,7 @@ def plot_throughput(df: pd.DataFrame, ax: Axes | None = None):
     if standalone:
         fig, ax = plt.subplots(figsize=(8,8))
 
+    ax.set_xlim(left=0, right=max(df["relative_time"]))
     ax.plot(df["relative_time"], df["mbps"], color="b", label="throughput")
     ax.axhline(mean_mbps, color="c", linestyle="--", linewidth=1.5, label=f"mean throughput ({mean_mbps:.2f} mbps)")
 
