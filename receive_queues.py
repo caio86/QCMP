@@ -171,12 +171,12 @@ def handle_pkt(pkt, s1, s1_q_table, path_dicts, counter, reset_params):
 def main():
     parser = argparse.ArgumentParser()
 
-    parser.add_argument("--s1-p1-qd", default=200, help="switch1 path1 max queue depth")
-    parser.add_argument("--s1-p2-qd", default=200, help="switch1 path2 max queue depth")
+    parser.add_argument("--s1-p1-qd", type=int, default=200, help="switch1 path1 max queue depth")
+    parser.add_argument("--s1-p2-qd", type=int, default=200, help="switch1 path2 max queue depth")
 
     args = parser.parse_args()
 
-    s1_q_table = q_table(args.s1_p1_qd, args.s1_p2_qd)
+    s1_q_table = q_table(int(args.s1_p1_qd), int(args.s1_p2_qd))
     # s2_q_table = q_table()
     # s3_q_table = q_table()
     s1_path_dict = {}

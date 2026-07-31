@@ -59,6 +59,9 @@ sleep 1
 
 echo "Executing traffic monitor on host 3"
 echo "h3 tshark -i eth0 -w - > data/output.pcap &" > "$MININET_FIFO"
+
+sleep 1
+
 echo "h3 python3 monitor_h3.py > logs/h3_monitor.log 2> logs/h3_monitor.err &" > "$MININET_FIFO"
 
 sleep 5
