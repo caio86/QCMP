@@ -12,8 +12,10 @@ import numpy as np
 import math
 
 class q_table():
-    def __init__(self):
+    def __init__(self, max_path1_queue: int, max_path2_queue: int):
         self.q_table = self.init_q_table()
+        self.max_path1_queue = max_path1_queue
+        self.max_path2_queue = max_path2_queue
         self.parameters = {'LEARNING_RATE': 0.2,
                         'DISCOUNT': 0.1,
                         'epsilon': 0.4,
@@ -28,7 +30,9 @@ class q_table():
 
     def update_q_table(self, LEARNING_RATE, DISCOUNT, old_paths, new_paths):
         # Calculate new Q-value
-        indices = [old_paths.action, math.ceil(min(10, old_paths.path_queues[0] / 60)), math.ceil(min(10, old_paths.path_queues[1] / 6))]
+        path1_limiter = self.max_path1_queue / 10
+        path2_limiter = self.max_path2_queue / 10
+        indices = [old_paths.action, math.ceil(min(10, old_paths.path_queues[0] / path1_limiter)), math.ceil(min(10, old_paths.path_queues[1] / path2_limiter))]
         max_future_q = np.argmax(self.q_table[:, indices[1], indices[2]])
         current_q = self.q_table[indices[0], indices[1], indices[2]]
         new_q = (1 - LEARNING_RATE)* current_q + LEARNING_RATE * (old_paths.reward + DISCOUNT * max_future_q)
@@ -50,7 +54,17 @@ class q_table():
     def reset_parameters(self, path, reset_params):
         reset_params.append(path.path_queues)
         if len(reset_params) == 10:
-            if (all(lst[0] > 98 for lst in reset_params) and all(lst[1] < 2 for lst in reset_params)) or (all(lst[1] > 98 for lst in reset_params) and all(lst[0] < 2 for lst in reset_params)):
+            path1_full_threshold = self.max_path1_queue * 0.98
+            path2_full_threshold = self.max_path2_queue * 0.98
+            path1_empty_threshold = self.max_path1_queue * 0.02
+            path2_empty_threshold = self.max_path2_queue * 0.02
+
+            path1_full = all(lst[0] > path1_full_threshold for lst in reset_params)
+            path2_empty = all(lst[1] < path2_empty_threshold for lst in reset_params)
+            path2_full = all(lst[1] > path2_full_threshold for lst in reset_params)
+            path1_empty = all(lst[0] < path1_empty_threshold for lst in reset_params)
+
+            if (path1_full and path2_empty) or (path2_full and path1_empty):
                 self.parameters['LEARNING_RATE'] = 0.1
                 self.parameters['epsilon'] = 0.2
                 self.parameters['action_weight'] = 5
@@ -61,23 +75,30 @@ class q_table():
             reset_params.pop(0)
 
 class path_stats():
-    def __init__(self, path_queues, path_weights=0):
+    def __init__(self, path_queues, path_weights=[0, 0]):
         self.path_queues = path_queues
         self.path_weights = path_weights
         self.action = 2
         self.reward = 0
 
-    def weighted_average(self):
-        queue_difference = abs(self.path_queues[0]-self.path_queues[1])
-        weight_avg_queue = sum([self.path_queues[i] * self.path_weights[i] for i in range(len(self.path_weights))]) / sum(self.path_weights)
+    def weighted_average(self, max_path1_queue, max_path2_queue):
+        path_percentages = [0, 0]
+        path_percentages[0] = (self.path_queues[0] / max_path1_queue) * 100
+        path_percentages[1] = (self.path_queues[1] / max_path2_queue) * 100
+
+        queue_difference = abs(path_percentages[0]-path_percentages[1])
+
+        weight_avg_queue = sum([path_percentages[i] * self.path_weights[i] for i in range(len(self.path_weights))]) / sum(self.path_weights)
         return (-queue_difference + 50) + weight_avg_queue
 
-    def get_next_action(self, table, epsilon):
+    def get_next_action(self, table: q_table, epsilon):
         if np.random.random() < epsilon:
             self.action = np.random.choice(np.arange(3))
         else:
             # print(f"{q_table[:, math.ceil(self.path_queues[0] / 10), math.ceil(self.path_queues[1] / 10)]}")
-            self.action = np.argmax(table.q_table[:, math.ceil(min(10, self.path_queues[0] / 60)), math.ceil(min(10, self.path_queues[1] / 6))])
+            path1_limiter = table.max_path1_queue / 10
+            path2_limiter = table.max_path2_queue / 10
+            self.action = np.argmax(table.q_table[:, math.ceil(min(10, self.path_queues[0] / path1_limiter)), math.ceil(min(10, self.path_queues[1] / path2_limiter))])
 
     def get_new_weights(self, old_paths, action_weight):
         if self.action == 2:
@@ -91,10 +112,10 @@ class path_stats():
             weights = [max(0, min(num, 100)) for num in weights]
             self.path_weights = weights
 
-    def get_reward(self, old_paths):
+    def get_reward(self, old_paths: "path_stats", max_path1_queue, max_path2_queue):
     # Calculate reward
-        old_average = old_paths.weighted_average()
-        new_average = self.weighted_average()
+        old_average = old_paths.weighted_average(max_path1_queue, max_path2_queue)
+        new_average = self.weighted_average(max_path1_queue, max_path2_queue)
         if new_average < old_average - 0.5:
             self.reward = 1
         elif new_average > old_average + 0.5:

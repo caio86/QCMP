@@ -14,6 +14,7 @@ import grpc
 import math
 import numpy as np
 import time
+import argparse
 
 from scapy.all import *
 from scapy.layers.inet import _IPOption_HDR
@@ -57,7 +58,7 @@ def log_current_weights(w1, w2,q1,q2):
     with open(log_file, "a") as f:
         f.write(f"{int(time.time())},{w1},{w2},{q1},{q2}\n")
 
-def runthat(switch_q_table, switch, mri, path_dicts, counter, index1, index2, index3, diff_switches, nhop_dmacs, nhop_ipv4s, ports, reset_params):
+def runthat(switch_q_table: q_table, switch, mri, path_dicts, counter, index1, index2, index3, diff_switches, nhop_dmacs, nhop_ipv4s, ports, reset_params):
     # index1 : index for where switch queue data is stored in path_dicts (list of dicts)
     # index2 : which switch trace contains the queue length
     # index3 : swid for path defining switch
@@ -76,9 +77,9 @@ def runthat(switch_q_table, switch, mri, path_dicts, counter, index1, index2, in
         zero_indices = [i for i, x in enumerate(counter[index1]) if x == 0]
         for index in zero_indices:
             if index == 0:
-                path_dicts[index1]["path{0}".format(index + 1)] = 600 # max queue length
+                path_dicts[index1]["path{0}".format(index + 1)] = switch_q_table.max_path1_queue # max queue length
             elif index == 1:
-                path_dicts[index1]["path{0}".format(index + 1)] = 60 # max queue length
+                path_dicts[index1]["path{0}".format(index + 1)] = switch_q_table.max_path2_queue # max queue length
 
     if len(path_dicts[index1]) == 2:
         global old_paths
@@ -89,7 +90,7 @@ def runthat(switch_q_table, switch, mri, path_dicts, counter, index1, index2, in
         # print(q_table)
         new_paths.get_next_action(switch_q_table, switch_q_table.parameters['epsilon'])
         new_paths.get_new_weights(old_paths[index1], switch_q_table.parameters['action_weight'])
-        new_paths.get_reward(old_paths[index1])
+        new_paths.get_reward(old_paths[index1], switch_q_table.max_path1_queue, switch_q_table.max_path2_queue)
         print('s{0}'.format(index1+1), new_paths.path_weights, new_paths.action, new_paths.path_queues[::-1])
 
         log_current_weights(new_paths.path_weights[0], new_paths.path_weights[1], new_paths.path_queues[0], new_paths.path_queues[1])
@@ -168,7 +169,14 @@ def handle_pkt(pkt, s1, s1_q_table, path_dicts, counter, reset_params):
 
 
 def main():
-    s1_q_table = q_table()
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument("--s1-p1-qd", default=200, help="switch1 path1 max queue depth")
+    parser.add_argument("--s1-p2-qd", default=200, help="switch1 path2 max queue depth")
+
+    args = parser.parse_args()
+
+    s1_q_table = q_table(args.s1_p1_qd, args.s1_p2_qd)
     # s2_q_table = q_table()
     # s3_q_table = q_table()
     s1_path_dict = {}

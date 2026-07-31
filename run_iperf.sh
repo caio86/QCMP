@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 TOTAL="${TOTAL:-400}"
 get_rate() {
     local val=$1
@@ -15,6 +17,9 @@ get_rate() {
 RATE_P3=$(get_rate "$1")
 RATE_P4=$(get_rate "$2")
 
+QD_P3="${QD_P3:-200}"
+QD_P4="${QD_P4:-200}"
+
 if [[ "$RATE_P3" = "INVALID" || $RATE_P4 = "INVALID" ]]; then
     echo "INVALID input" >&2
     exit 1
@@ -23,6 +28,8 @@ fi
 echo "Using configuration:"
 echo " -> Port 3 Queue Rate: $RATE_P3 pps"
 echo " -> Port 4 Queue Rate: $RATE_P4 pps"
+echo " -> Port 3 Queue Depth: $QD_P3 pps"
+echo " -> Port 4 Queue Depth: $QD_P4 pps"
 
 TIME=$(date +%s)
 
@@ -41,7 +48,7 @@ MININET_PID=$!
 sleep 8
 
 echo "Starting control plane on switch 1"
-echo "s1 ./set_switches.sh $RATE_P3 $RATE_P4 > logs/s1_runtime.log 2> logs/s1_runtime.err &" > "$MININET_FIFO"
+echo "s1 ./set_switches.sh $RATE_P3 $RATE_P4 $QD_P3 $QD_P4 > logs/s1_runtime.log 2> logs/s1_runtime.err &" > "$MININET_FIFO"
 
 sleep 1
 
