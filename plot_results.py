@@ -123,7 +123,7 @@ def plot_throughput(df: pd.DataFrame, ax: Axes | None = None):
     ax.axhline(mean_mbps, color="c", linestyle="--", linewidth=1.5, label=f"mean throughput ({mean_mbps:.2f} mbps)")
 
     ax.plot(df["relative_time"], df["mbps_drop"], color="r", label="throughput drop")
-    ax.axhline(mean_mbps_drop, color="g", linestyle="--", linewidth=1.5, label=f"mean throughput drop ({mean_mbps:.2f} mbps)")
+    ax.axhline(mean_mbps_drop, color="g", linestyle="--", linewidth=1.5, label=f"mean throughput drop ({mean_mbps_drop:.2f} mbps)")
     ax.fill_between(df["relative_time"], df["mbps_drop"], color="r", alpha=0.25)
 
     ax.legend(loc=4, bbox_to_anchor=(1, 0.1))
@@ -181,7 +181,7 @@ def main():
 
     fig4 = plot_throughput(h3_rx_stat_df)
     fig4.tight_layout()
-    fig3.savefig(output_dir / "path_queue.png", dpi=300)
+    fig3.savefig(output_dir / "throughput.png", dpi=300)
     plt.close(fig4)
 
     fig = plt.figure(figsize=(14, 5*2))
