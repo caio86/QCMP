@@ -258,7 +258,7 @@ control MyIngress(inout headers hdr,
             drop;
             set_nhop;
         }
-        size = 100;
+        size = 1024;
     }
 
     apply {
