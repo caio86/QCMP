@@ -144,6 +144,7 @@ def update_path_weights(p4info_helper, ingress_sw, value, nhop_dmac, nhop_ipv4, 
         table_name="MyIngress.ecmp_nhop",
         match_fields={
             "meta.ecmp_select": (value),
+            "meta.ecmp_group": 0,
         },
         action_name="MyIngress.set_nhop",
         action_params={
