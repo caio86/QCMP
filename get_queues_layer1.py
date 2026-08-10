@@ -18,7 +18,7 @@ from scapy.layers.inet import _IPOption_HDR
 
 class SwitchTrace(Packet):
     fields_desc = [ IntField("swid", 0),
-                  IntField("qdepth", 0)]
+                  IntField("deqTimeDelta", 0)]
     def extract_padding(self, p):
                 return "", p
 

@@ -25,14 +25,14 @@ sys.path.append(
 import p4runtime_lib.bmv2
 import p4runtime_lib.helper
 
-from q_table import (path_stats,
+from q_table_deq import (path_stats,
                      q_table)
 
 old_paths = [path_stats([0, 0], [50, 50])]
 
 class SwitchTrace(Packet):
     fields_desc = [ IntField("swid", 0),
-                  IntField("qdepth", 0)]
+                  IntField("deqTimeDelta", 0)]
     def extract_padding(self, p):
                 return "", p
 
@@ -52,7 +52,7 @@ class IPOption_MRI(IPOption):
 log_file = "data/path_weights.csv"
 
 with open(log_file, "w") as f:
-    f.write("timestamp,path1_weight,path2_weight,path1_queue,path2_queue\n")
+    f.write("timestamp,path1_weight,path2_weight,path1_deq_time_us,path2_deq_time_us\n")
 
 def log_current_weights(w1, w2,q1,q2):
     with open(log_file, "a") as f:
@@ -64,36 +64,68 @@ def runthat(switch_q_table: q_table, switch, mri, path_dicts, counter, index1, i
     # index3 : swid for path defining switch
 
     switch_q_table.update_parameters()
-    queue_length = mri.swtraces[index2].qdepth
-        # print(mri.swtraces[i].swid, mri.swtraces[i].qdepth)
+    deq_time_delta = int(mri.swtraces[index2].deqTimeDelta)
+
     if mri.swtraces[index3].swid == diff_switches[0]:
-        path_dicts[index1]['path1'] = int(queue_length)
+        path_dicts[index1]['path1'] = deq_time_delta
         counter[index1][0] += 1
     elif mri.swtraces[index3].swid == diff_switches[1]:
-        path_dicts[index1]['path2'] = int(queue_length)
+        path_dicts[index1]['path2'] = deq_time_delta
         counter[index1][1] += 1
 
-    if 3 in counter[index1]:
-        zero_indices = [i for i, x in enumerate(counter[index1]) if x == 0]
-        for index in zero_indices:
-            if index == 0:
-                path_dicts[index1]["path{0}".format(index + 1)] = switch_q_table.max_path1_queue # max queue length
-            elif index == 1:
-                path_dicts[index1]["path{0}".format(index + 1)] = switch_q_table.max_path2_queue # max queue length
+    # if 3 in counter[index1]:
+    #     zero_indices = [i for i, x in enumerate(counter[index1]) if x == 0]
+    #     for index in zero_indices:
+    #         if index == 0:
+    #             path_dicts[index1]["path{0}".format(index + 1)] = switch_q_table.max_path1_queue # max queue length
+    #         elif index == 1:
+    #             path_dicts[index1]["path{0}".format(index + 1)] = switch_q_table.max_path2_queue # max queue length
 
     if len(path_dicts[index1]) == 2:
         global old_paths
         # print(path_dict)
 
         new_paths = path_stats([path_dicts[index1]['path1'], path_dicts[index1]['path2']])
-        switch_q_table.update_q_table(switch_q_table.parameters['LEARNING_RATE'], switch_q_table.parameters['DISCOUNT'], old_paths[index1], new_paths)
-        # print(q_table)
+
         new_paths.get_next_action(switch_q_table, switch_q_table.parameters['epsilon'])
         new_paths.get_new_weights(old_paths[index1], switch_q_table.parameters['action_weight'])
-        new_paths.get_reward(old_paths[index1], switch_q_table.max_path1_queue, switch_q_table.max_path2_queue)
-        print('s{0}'.format(index1+1), new_paths.path_weights, new_paths.action, new_paths.path_queues[::-1])
+        new_paths.get_reward(old_paths[index1])
 
-        log_current_weights(new_paths.path_weights[0], new_paths.path_weights[1], new_paths.path_queues[0], new_paths.path_queues[1])
+        switch_q_table.update_q_table(
+            switch_q_table.parameters['LEARNING_RATE'],
+            switch_q_table.parameters['DISCOUNT'],
+            old_paths[index1], new_paths
+        )
+
+        new_states = [
+            switch_q_table.time_to_state(new_paths.path_deq_times[0]),
+            switch_q_table.time_to_state(new_paths.path_deq_times[1])
+        ]
+
+        print(
+            f"s{index1 + 1} "
+            f"deq_time=("
+            f"{new_paths.path_deq_times[0]}us, "
+            f"{new_paths.path_deq_times[1]}us"
+            f") "
+            f"state=("
+            f"{new_states[0]}, "
+            f"{new_states[1]}"
+            f") "
+            f"weights="
+            f"{new_paths.path_weights} "
+            f"action="
+            f"{new_paths.action} "
+            f"reward="
+            f"{new_paths.reward}"
+        )
+
+        log_current_weights(
+            new_paths.path_weights[0],
+            new_paths.path_weights[1],
+            new_paths.path_deq_times[0],
+            new_paths.path_deq_times[1]
+        )
 
         p4info_file_path = os.path.join(os.getcwd(), 'build/load_balance_advanced.p4.p4info.txtpb')
         p4info_helper = p4runtime_lib.helper.P4InfoHelper(p4info_file_path)
@@ -176,7 +208,7 @@ def main():
 
     args = parser.parse_args()
 
-    s1_q_table = q_table(int(args.s1_p1_qd), int(args.s1_p2_qd))
+    s1_q_table = q_table()
     # s2_q_table = q_table()
     # s3_q_table = q_table()
     s1_path_dict = {}

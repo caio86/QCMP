@@ -28,7 +28,7 @@ import p4runtime_lib.helper
 from p4runtime_lib.error_utils import printGrpcError
 from p4runtime_lib.switch import ShutdownAllSwitchConnections
 
-from q_table import (init_path_weights, readTableRules)
+from q_table_deq import (init_path_weights, readTableRules)
 
 
 def main(p4info_file_path, bmv2_file_path):

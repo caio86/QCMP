@@ -17,6 +17,7 @@ const bit<8> IP_PROTO_UDP = 17;
 
 typedef bit<32> switchID_t;
 typedef bit<32> qdepth_t;
+typedef bit<32> deq_time_delta_t;
 
 header ethernet_t {
     bit<48> dstAddr;
@@ -57,7 +58,8 @@ header mri_t {
 
 header switch_t {
     switchID_t  swid;
-    qdepth_t    qdepth;
+    // qdepth_t    qdepth;
+    deq_time_delta_t    deqTimeDelta;
 }
 
 header tcp_t {
@@ -310,7 +312,7 @@ control MyEgress(inout headers hdr,
         hdr.swtraces.push_front(1);
         hdr.swtraces[0].setValid();
         hdr.swtraces[0].swid = swid;
-        hdr.swtraces[0].qdepth = (qdepth_t)standard_metadata.deq_qdepth;
+        hdr.swtraces[0].deqTimeDelta = (deq_time_delta_t)standard_metadata.deq_timedelta;
 
         hdr.ipv4.ihl = hdr.ipv4.ihl + 2;
         hdr.ipv4_option.optionLength = hdr.ipv4_option.optionLength + 8;
