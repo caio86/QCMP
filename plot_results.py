@@ -101,6 +101,82 @@ def plot_path_queues(df: pd.DataFrame, ax: Axes | None = None):
         return fig
     return None
 
+def plot_path_deq_time(
+    df: pd.DataFrame,
+    ax: Axes | None = None
+):
+    df["path1_deq_time_ms"] = (
+        df["path1_deq_time_us"] /
+        1_000
+    )
+
+    df["path2_deq_time_ms"] = (
+        df["path2_deq_time_us"] /
+        1_000
+    )
+
+    df["relative_time"] = df["timestamp"] - df["timestamp"].iloc[0]
+
+    standalone = ax is None
+    if standalone:
+        fig, ax = plt.subplots(
+            figsize=(8, 8)
+        )
+
+    ax.plot(
+        df["relative_time"],
+        df["path1_deq_time_ms"].rolling(
+            window=10,
+            min_periods=1
+        ).mean(),
+        label="path1"
+    )
+
+    ax.plot(
+        df["relative_time"],
+        df["path2_deq_time_ms"].rolling(
+            window=10,
+            min_periods=1
+        ).mean(),
+        label="path2"
+    )
+
+    ax.axhline(
+        10,
+        linestyle="--",
+        linewidth=1.5,
+        label="10 ms threshold"
+    )
+
+    ax.set_xlim(
+        left=0,
+        right=max(df["relative_time"])
+    )
+
+    ax.set_ylim(
+        bottom=0
+    )
+
+    ax.set_xlabel(
+        "Time (s)"
+    )
+
+    ax.set_ylabel(
+        "Dequeue Time (ms)"
+    )
+
+    ax.legend(
+        loc=4,
+        bbox_to_anchor=(1, 0.1)
+    )
+
+    ax.grid(alpha=0.3)
+
+    if standalone:
+        return fig
+
+    return None
+
 
 def plot_throughput(df: pd.DataFrame, ax: Axes | None = None):
     df["time_diff"] = df["timestamp"].diff()
@@ -174,9 +250,10 @@ def main():
     fig2.savefig(output_dir / "path_weight.png", dpi=300)
     plt.close(fig2)
 
-    fig3 = plot_path_queues(path_weights_df)
+    # fig3 = plot_path_queues(path_weights_df)
+    fig3 = plot_path_deq_time(path_weights_df)
     fig3.tight_layout()
-    fig3.savefig(output_dir / "path_queue.png", dpi=300)
+    fig3.savefig(output_dir / "path_deq_time.png", dpi=300)
     plt.close(fig3)
 
     fig4 = plot_throughput(h3_rx_stat_df)
@@ -196,7 +273,7 @@ def main():
     plot_h3_rx(h3_rx_stat_df, ax=ax_h3, pps=args.pps)
     plot_throughput(h3_rx_stat_df, ax=ax_throughput)
     plot_path_weights(path_weights_df, ax=ax_weights)
-    plot_path_queues(path_weights_df, ax=ax_queues)
+    plot_path_deq_time(path_weights_df, ax=ax_queues)
 
     if args.title is not None:
         fig.suptitle(args.title)
