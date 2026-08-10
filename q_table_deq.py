@@ -66,28 +66,40 @@ class q_table():
             print(self.parameters)
 
     def reset_parameters(self, path, reset_params):
-        # Temporaly disable parameters reset function
-        return
         reset_params.append(path.path_queues)
 
-        if len(reset_params) == 10:
-            path1_full_threshold = self.max_path1_queue * 0.98
-            path2_full_threshold = self.max_path2_queue * 0.98
-            path1_empty_threshold = self.max_path1_queue * 0.02
-            path2_empty_threshold = self.max_path2_queue * 0.02
+        if len(reset_params) < 10:
+            return
 
-            path1_full = all(lst[0] > path1_full_threshold for lst in reset_params)
-            path2_empty = all(lst[1] < path2_empty_threshold for lst in reset_params)
-            path2_full = all(lst[1] > path2_full_threshold for lst in reset_params)
-            path1_empty = all(lst[0] < path1_empty_threshold for lst in reset_params)
+        full_threshold = self.DEQ_TIME_THRESHOLD_US
+        empty_threshold = 2_000
 
-            if (path1_full and path2_empty) or (path2_full and path1_empty):
-                self.parameters['LEARNING_RATE'] = 0.1
-                self.parameters['epsilon'] = 0.2
-                self.parameters['action_weight'] = 5
-                self.parameters['pkt_counter'] = 0
-                print('PARAMETERS HAVE BEEN RESET!!!')
-                reset_params.clear()
+        path1_full = all(
+            sample[0] >= full_threshold
+            for sample in reset_params
+        )
+        path2_full = all(
+            sample[1] >= full_threshold
+            for sample in reset_params
+        )
+
+        path1_empty = all(
+            sample[0] <= empty_threshold
+            for sample in reset_params
+        )
+        path2_empty = all(
+            sample[1] <= empty_threshold
+            for sample in reset_params
+        )
+
+
+        if (path1_full and path2_empty) or (path2_full and path1_empty):
+            self.parameters['LEARNING_RATE'] = 0.1
+            self.parameters['epsilon'] = 0.2
+            self.parameters['action_weight'] = 5
+            self.parameters['pkt_counter'] = 0
+            print('PARAMETERS HAVE BEEN RESET!!!')
+            reset_params.clear()
 
         if len(reset_params) == 10:
             reset_params.pop(0)
