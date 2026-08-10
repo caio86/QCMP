@@ -66,7 +66,7 @@ class q_table():
             print(self.parameters)
 
     def reset_parameters(self, path, reset_params):
-        reset_params.append(path.path_queues)
+        reset_params.append(path.path_deq_times.copy())
 
         if len(reset_params) < 10:
             return
