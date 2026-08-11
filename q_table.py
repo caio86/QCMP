@@ -28,17 +28,32 @@ class q_table():
         q_table = np.round(q_table, decimals=3)
         return q_table
 
-    def update_q_table(self, LEARNING_RATE, DISCOUNT, old_paths, new_paths):
+    def update_q_table(self, LEARNING_RATE, DISCOUNT, old_paths: "path_stats", new_paths):
         # Calculate new Q-value
         path1_limiter = self.max_path1_queue / 10
         path2_limiter = self.max_path2_queue / 10
-        indices = [old_paths.action, math.ceil(min(10, old_paths.path_queues[0] / path1_limiter)), math.ceil(min(10, old_paths.path_queues[1] / path2_limiter))]
-        max_future_q = np.argmax(self.q_table[:, indices[1], indices[2]])
-        current_q = self.q_table[indices[0], indices[1], indices[2]]
-        new_q = (1 - LEARNING_RATE)* current_q + LEARNING_RATE * (old_paths.reward + DISCOUNT * max_future_q)
+    
+        old_states = [math.ceil(min(10, old_paths.path_queues[0] / path1_limiter)), math.ceil(min(10, old_paths.path_queues[1] / path2_limiter))]
+        new_states = [math.ceil(min(10, new_paths.path_queues[0] / path1_limiter)), math.ceil(min(10, new_paths.path_queues[1] / path2_limiter))]
+
+        max_future_q = np.max(self.q_table[:, new_states[0], new_states[1]])
+        current_q = self.q_table[old_paths.action, old_states[0], old_states[1]]
+
+        new_q = (1 - LEARNING_RATE) * current_q + LEARNING_RATE * (new_paths.reward + DISCOUNT * max_future_q)
         new_q = np.round(max(-1, min(new_q, 1)), decimals=3)
-        self.q_table[indices[0], indices[1], indices[2]] = new_q
-        print(f"{current_q=}, {new_q=}")
+
+        self.q_table[old_paths.action, old_states[0], old_states[1]] = new_q
+
+        print(
+        f"{current_q=}, "
+        f"{new_q=}, "
+        f"{old_paths.action=}, "
+        f"{old_states[0]=}, "
+        f"{old_states[1]=}, "
+        f"{new_states[0]=}, "
+        f"{new_states[1]=}, "
+        f"{new_paths.reward=}"
+    )
 
     def update_parameters(self):
         self.parameters['pkt_counter'] += 1
